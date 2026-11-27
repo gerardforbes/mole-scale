@@ -4,7 +4,7 @@ A web app that helps high school chemistry students understand the mole **concep
 
 The long-term maintainer is a chemistry teacher, not a developer. Explain every change in plain language, and keep the code simple.
 
-The original spec is in `BUILD PROMPT/BUILD_PROMPT.md`, with the teacher's layout sketch in `BUILD PROMPT/molebench.jpg`.
+The original spec is in `BUILD PROMPT/BUILD_PROMPT.md`, with the teacher's layout sketch in `BUILD PROMPT/molebench.jpg`. The guides for people are `README.md`, `SETUP.md` (one-time setup, school IT) and `MAINTAINING.md` (the teacher's guide).
 
 ## Chemistry rules (do not change without the teacher's approval)
 
@@ -19,7 +19,7 @@ A wrong number teaches students something false. Correct chemistry comes first.
 - **Moles readout:** 3 significant figures, plain decimal (`0.385`, `1.00`, `16.6`). Empty scale → `0 mol`.
 - **Atoms readout:** written out in full, 3 significant figures then zeros, commas every three digits (`617,000,000,000,000,000,000,000 atoms`). Beneath it, smaller, scientific notation with a real superscript (`6.17 × 10²³ atoms`). Empty → `0 atoms`. Never use JavaScript's built-in number-to-text for these values. Must fit 26 digits (500 g of carbon).
 - The whole-mole milestone pulse follows the **displayed** moles value (12.01 g of carbon shows 1.00 mol, so it pulses there; sulfur pulses at 32.05 g because that already shows 1.00 mol).
-- The approved molar masses of the original ten elements are locked by a test. Changing one needs the teacher's approval.
+- The approved molar masses of the original ten elements are locked by a test (`APPROVED_MOLAR_MASS` in `src/chemistry/chemistry.test.ts`) so a typo can't be published. Changing one needs the teacher's approval; then update `elements.json`, that test, and the table in `README.md` together.
 
 ## Design rules
 
@@ -36,11 +36,11 @@ A wrong number teaches students something false. Correct chemistry comes first.
 
 | Path | What it is | Teacher edits directly? |
 | --- | --- | --- |
-| `src/data/elements.json` | The element shelf. Adding an entry adds a jar. | **Yes** |
-| `src/content/text.json` | Every word shown on screen. | **Yes** |
-| `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. | **Yes** (pour rate) |
+| `src/data/elements.json` | The element shelf. Adding an entry adds a jar; the shelf rebalances its rows. Keep it to 12 elements or fewer (beyond that, jars drop below 44 pt in portrait Compare). | **Yes** |
+| `src/content/text.json` | Every word shown on screen, plus what VoiceOver says. `{placeholders}` are filled in by the app. | **Yes** |
+| `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. Sanity-checked by tests. | **Yes** (pour rate) |
 | `src/chemistry/` | Pure conversion and formatting functions plus their tests. No React. | No |
-| `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait, with one scale or two (Compare), live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
+| `src/components/` | The scene is one SVG (`LabScene.tsx`) made of Shelf, Jar, Station (Balance, ReadoutMoles, ReadoutAtoms, Wire) and PourStream. HTML on top of it: ScaleControls (+ / − / Empty), CompareToggle, IntroCard and HelpButton, SwitchDialog. Positions for landscape and portrait, with one scale or two (Compare), live in `layout.ts`; the pile-size rule in `pile.ts`; grain textures in `grains.ts`. | No |
 | `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale, Compare adding/removing the second scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. `milestone.ts` decides when the whole-mole pulse fires (not on Empty or element switch). `introStorage.ts` is the only use of storage. | No |
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |
@@ -62,13 +62,20 @@ The live app is at https://gerardforbes.github.io/mole-scale/. The Vite `base` i
 - `npm run dev`: run locally
 - `npm test`: run the tests
 - `npm run build`: type-check and build into `dist/`
+- `npm run preview`: serve the built app (with offline support) at http://localhost:4173/mole-scale/
+
+Publishing needs **both** `npm test` and `npm run build` to pass. A JSON typo in `elements.json` fails both; a typo in `text.json` fails the build (TypeScript checks it).
+
+## Checking visual changes
+
+Tests cover the chemistry and the rules, not the look. After any visual or layout change, build and preview the app and look at it at iPad sizes in light and dark mode, with Compare off and on: 1080 × 740 and 810 × 1010 (10.2-inch iPad in Safari), and 1366 × 950 and 1024 × 1270 (13-inch). Check that nothing scrolls or overlaps, every button is at least 44 × 44 pt, and the longest values fit (500 g of carbon = 26-digit atoms; 0.01 g of gold = `0.0000508 mol`). Don't add browser-testing libraries to the project for this; use a temporary folder.
 
 ## Workflow rules
 
 - Run `npm test` before every commit. The pre-commit hook does this automatically.
 - Keep changes small. Build one thing at a time.
 - Explain changes in plain language for a non-developer.
-- Update `MAINTAINING.md` whenever anything it describes changes.
+- Update `MAINTAINING.md` whenever anything it describes changes (file names, steps, error messages, limits).
 - Don't add features, settings, or libraries that aren't in the spec. Suggest them instead.
 - If anything about the chemistry is unclear, ask. Never guess.
 

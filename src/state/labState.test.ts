@@ -46,8 +46,7 @@ describe('mass limits', () => {
     expect(state.scales[0]).toEqual({ element: null, centigrams: 0 });
   });
 
-  it('reaches exactly 32.06 g of sulfur with the + buttons (= 1.00 mol)', () => {
-    expect(TAP_STEPS_GRAMS).toEqual([0.01, 0.1, 1, 10]);
+  it('reaches exactly 32.06 g of sulfur with 10, 1, and 0.01 g steps (= 1.00 mol)', () => {
     const presses = [10, 10, 10, 1, 1, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01].map((g) => add('S', g));
     const state = run(presses);
     expect(state.scales[0]).toEqual({ element: 'S', centigrams: 3206 });
@@ -105,6 +104,20 @@ describe('one element per scale', () => {
     const state = run([add('S', 5), { type: 'empty', scaleIndex: 0 }, add('Zn', 1)]);
     expect(state.scales[0]).toEqual({ element: 'Zn', centigrams: 100 });
     expect(state.pendingSwitch).toBeNull();
+  });
+});
+
+describe('settings in config.ts', () => {
+  it('every + / − step is a positive whole number of hundredths of a gram', () => {
+    for (const grams of TAP_STEPS_GRAMS) {
+      expect(grams).toBeGreaterThan(0);
+      expect(Math.abs(grams * 100 - gramsToCentigrams(grams))).toBeLessThan(1e-9);
+    }
+  });
+
+  it('the pour rate is a sensible positive number of grams per second', () => {
+    expect(POUR_RATE_GRAMS_PER_SECOND).toBeGreaterThan(0);
+    expect(POUR_RATE_GRAMS_PER_SECOND).toBeLessThanOrEqual(50);
   });
 });
 
