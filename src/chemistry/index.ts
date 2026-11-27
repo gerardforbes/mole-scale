@@ -31,6 +31,9 @@ export const SIGNIFICANT_FIGURES = 3;
 const AVOGADRO = fromDecimal(AVOGADRO_NUMBER);
 const CENTIGRAMS_PER_GRAM = fromInteger(100);
 
+/** Avogadro's number as shown on the wire label: "6.022 × 10²³". */
+export const AVOGADRO_LABEL = formatScientific(roundToSigFigs(AVOGADRO, 4));
+
 /** Convert grams (like 0.01 or 500) to whole hundredths of a gram. */
 export function gramsToCentigrams(grams: number): number {
   return Math.round(grams * 100);

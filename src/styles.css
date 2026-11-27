@@ -1,37 +1,148 @@
+/* Colors for the lab scene. Light mode first, then dark mode below. */
 :root {
-  --bg: #eceae6;
-  --text: #1c1d1f;
-  --muted: #4a4d52;
-  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
-  font-variant-numeric: tabular-nums;
   color-scheme: light dark;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+  --font-lcd: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --wall: #e3e0da;
+  --bench-top: #6f767d;
+  --bench-edge: #868d94;
+  --bench-front: #575e65;
+  --shelf-board: #c4b69e;
+  --shelf-edge: #9f9179;
+  --shelf-bracket: #8c9197;
+  --shadow: rgba(0, 0, 0, 0.18);
+
+  --glass-fill: rgba(255, 255, 255, 0.14);
+  --glass-edge: rgba(40, 46, 52, 0.55);
+  --glass-highlight: rgba(255, 255, 255, 0.45);
+
+  --wire: #2e3338;
+  --wire-plug: #1f2327;
+  --wire-label-bg: #ffffff;
+  --wire-label-border: #7d848b;
+  --wire-label-text: #1c1d1f;
+
+  /* Instrument displays stay dark in both modes, like real lab readouts. */
+  --readout-case: #2b2f34;
+  --readout-case-edge: #474d54;
+  --readout-screen: #0e1113;
+  --readout-text: #f4f6f7;
+  --readout-secondary: #c9d0d6;
+  --readout-caption: #a3acb4;
 }
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1d1f22;
-    --text: #eef0f2;
-    --muted: #b8bcc2;
+    --wall: #25282c;
+    --bench-top: #4b5158;
+    --bench-edge: #646b72;
+    --bench-front: #363b41;
+    --shelf-board: #5d564b;
+    --shelf-edge: #4a443b;
+    --shelf-bracket: #5f656c;
+    --shadow: rgba(0, 0, 0, 0.35);
+
+    --glass-fill: rgba(255, 255, 255, 0.1);
+    --glass-edge: rgba(220, 228, 235, 0.55);
+    --glass-highlight: rgba(255, 255, 255, 0.3);
+
+    --wire: #a6adb4;
+    --wire-plug: #c4cad0;
+    --wire-label-bg: #2c3035;
+    --wire-label-border: #6c747c;
+    --wire-label-text: #f1f3f5;
+
+    --readout-case: #1c1f23;
+    --readout-case-edge: #5a626a;
   }
 }
-body {
+
+html,
+body,
+#root {
+  height: 100%;
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
 }
-.placeholder {
-  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+
+body {
+  background: var(--wall);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
-.placeholder dd {
-  margin: 0.25em 0;
-  font-size: 1.5rem;
+
+/* The app fills the screen exactly; nothing scrolls. */
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wall);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
-.placeholder .atoms {
-  font-size: clamp(1.25rem, 3.2vw, 2.5rem);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+
+/* The lab scene: dragging here must never scroll, zoom, select text, or pop up a menu. */
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.placeholder .scientific {
-  font-size: 1rem;
-  color: var(--muted);
+
+.scene text {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
+
+/* Room */
+.wall { fill: var(--wall); }
+.bench-top { fill: var(--bench-top); }
+.bench-edge { fill: var(--bench-edge); }
+.bench-front { fill: var(--bench-front); }
+.shelf-board { fill: var(--shelf-board); }
+.shelf-edge { fill: var(--shelf-edge); }
+.shelf-bracket { fill: var(--shelf-bracket); }
+.shadow { fill: var(--shadow); }
+
+/* Jars */
+.jar { cursor: pointer; outline: none; }
+.jar-glass { fill: var(--glass-fill); stroke: var(--glass-edge); stroke-width: 1.5; }
+.jar-highlight { fill: var(--glass-highlight); }
+.jar-lid { fill: #2a2b2d; stroke: #151617; stroke-width: 1; }
+.jar-lid-ridge { stroke: #44464a; stroke-width: 1.2; }
+.jar-label { fill: #fbfbf9; stroke: #3a3d40; stroke-width: 1; }
+.jar-symbol { fill: #111214; font-weight: 700; }
+.jar-name { fill: #1f2124; font-weight: 500; }
+.jar-mass { fill: #33363a; }
+.jar:focus-visible .jar-label { stroke: #0a64d8; stroke-width: 3; }
+
+/* Balance */
+.balance-body { fill: #d9dcdf; stroke: #9da3a9; stroke-width: 1.5; }
+.balance-top { fill: #e9ebed; }
+.balance-foot { fill: #3a3d40; }
+.balance-bezel { fill: #3b4045; }
+.lcd { fill: #111a17; }
+.scene .lcd-text { fill: #dff3e8; font-family: var(--font-lcd); }
+.balance-pillar { fill: #8f969c; }
+.balance-pan { fill: #c5cacf; stroke: #959ba1; stroke-width: 1; }
+.weigh-boat { fill: #f2f2ee; stroke: #a9a9a2; stroke-width: 1.2; }
+.weigh-boat-rim { stroke: #d6d6d0; stroke-width: 1.5; }
+
+/* Readout displays */
+.readout-case { fill: var(--readout-case); stroke: var(--readout-case-edge); stroke-width: 2; }
+.readout-screen { fill: var(--readout-screen); }
+.readout-caption { fill: var(--readout-caption); font-weight: 600; letter-spacing: 0.08em; }
+.readout-value { fill: var(--readout-text); font-weight: 600; }
+.readout-unit { fill: var(--readout-secondary); font-weight: 500; }
+.readout-secondary { fill: var(--readout-secondary); }
+
+/* Wires */
+.wire { fill: none; stroke: var(--wire); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.wire-plug { fill: var(--wire-plug); }
+.wire-label-bg { fill: var(--wire-label-bg); stroke: var(--wire-label-border); stroke-width: 1.2; }
+.wire-label-text { fill: var(--wire-label-text); font-weight: 600; }

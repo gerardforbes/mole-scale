@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AVOGADRO_NUMBER, BALANCE_CAPACITY_GRAMS } from '../config';
 import { ELEMENTS, isValidColor } from './elements';
 import {
+  AVOGADRO_LABEL,
   atomsFromMoles,
   computeReadouts,
   gramsToCentigrams,
@@ -30,6 +31,10 @@ function round3(value: number) {
 describe("Avogadro's number", () => {
   it('is 6.022 × 10²³', () => {
     expect(AVOGADRO_NUMBER).toBe(6.022e23);
+  });
+
+  it('is labelled 6.022 × 10²³ on the wire', () => {
+    expect(AVOGADRO_LABEL).toBe('6.022 × 10²³');
   });
 });
 

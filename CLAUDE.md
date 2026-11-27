@@ -39,7 +39,7 @@ A wrong number teaches students something false. Correct chemistry comes first.
 | `src/content/text.json` | Every word shown on screen. | **Yes** |
 | `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. | **Yes** (pour rate) |
 | `src/chemistry/` | Pure conversion and formatting functions plus their tests. No React. | No |
-| `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. | No |
+| `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
 | `src/state/` | App state in a `useReducer`: per scale the element and mass, plus selected jar, compare on/off, intro seen. | No |
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |

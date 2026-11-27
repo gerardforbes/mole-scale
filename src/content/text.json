@@ -1,20 +1,21 @@
 {
   "appName": "Mole Scale",
-  "placeholder": {
-    "heading": "Mole Scale is being built",
-    "body": "The virtual lab bench is coming soon. Here is a test of the chemistry behind it:"
-  },
   "intro": {
     "title": "What's a mole?",
     "body": "A dozen eggs and a dozen bowling balls are both 12 things, but they weigh very different amounts. A mole works the same way. It's just a much bigger count: 6.022 × 10²³ things. A mole of carbon and a mole of gold contain the same number of atoms, but they have very different masses. Pour an element onto the balance and watch grams, moles, and atoms change together.",
     "startButton": "Start exploring",
     "helpButton": "What's a mole?"
   },
+  "readouts": {
+    "molesCaption": "Moles",
+    "atomsCaption": "Atoms"
+  },
   "units": {
     "grams": "g",
     "moles": "mol",
     "atoms": "atoms",
-    "gramsPerMole": "grams per mole"
+    "gramsPerMole": "grams per mole",
+    "molarMass": "g/mol"
   },
   "buttons": {
     "empty": "Empty",
