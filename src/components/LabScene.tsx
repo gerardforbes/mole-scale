@@ -74,6 +74,7 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
               element={element}
               wireElement={element ?? selectedElement}
               centigrams={scale.centigrams}
+              pouring={drag.held?.pouringOn === i && scale.centigrams < CAPACITY_CENTIGRAMS}
             />
           );
         })}

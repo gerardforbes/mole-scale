@@ -25,6 +25,8 @@ export interface LabState {
   /** The jar the student tapped, or null. */
   selected: string | null;
   pendingSwitch: PendingSwitch | null;
+  /** Whether the "What's a mole?" card is showing. */
+  introOpen: boolean;
 }
 
 export type LabAction =
@@ -35,7 +37,9 @@ export type LabAction =
   | { type: 'empty'; scaleIndex: number }
   | { type: 'requestSwitch'; scaleIndex: number; symbol: string; centigrams: number }
   | { type: 'confirmSwitch' }
-  | { type: 'cancelSwitch' };
+  | { type: 'cancelSwitch' }
+  | { type: 'openIntro' }
+  | { type: 'closeIntro' };
 
 const EMPTY_SCALE: ScaleState = { element: null, centigrams: 0 };
 
@@ -43,7 +47,13 @@ export const initialLabState: LabState = {
   scales: [EMPTY_SCALE],
   selected: null,
   pendingSwitch: null,
+  introOpen: false,
 };
+
+/** The starting state, showing the intro card unless it was dismissed on this device before. */
+export function startingState(introSeen: boolean): LabState {
+  return { ...initialLabState, introOpen: !introSeen };
+}
 
 /** Would adding this element to this scale need the "switch element?" question? */
 export function needsSwitch(scale: ScaleState, symbol: string): boolean {
@@ -110,6 +120,12 @@ export function labReducer(state: LabState, action: LabAction): LabState {
 
     case 'cancelSwitch':
       return { ...state, pendingSwitch: null };
+
+    case 'openIntro':
+      return { ...state, introOpen: true };
+
+    case 'closeIntro':
+      return { ...state, introOpen: false };
   }
 }
 

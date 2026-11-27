@@ -18,7 +18,7 @@ A wrong number teaches students something false. Correct chemistry comes first.
 - Atoms are calculated from the **exact** moles, not the rounded moles on screen (12.30 g of carbon → 1.02 mol → 6.17 × 10²³ atoms, not 6.14).
 - **Moles readout:** 3 significant figures, plain decimal (`0.385`, `1.00`, `16.6`). Empty scale → `0 mol`.
 - **Atoms readout:** written out in full, 3 significant figures then zeros, commas every three digits (`617,000,000,000,000,000,000,000 atoms`). Beneath it, smaller, scientific notation with a real superscript (`6.17 × 10²³ atoms`). Empty → `0 atoms`. Never use JavaScript's built-in number-to-text for these values. Must fit 26 digits (500 g of carbon).
-- The whole-mole milestone pulse follows the **displayed** moles value (12.01 g of carbon shows 1.00 mol, so it pulses there).
+- The whole-mole milestone pulse follows the **displayed** moles value (12.01 g of carbon shows 1.00 mol, so it pulses there; sulfur pulses at 32.05 g because that already shows 1.00 mol).
 - The approved molar masses of the original ten elements are locked by a test. Changing one needs the teacher's approval.
 
 ## Design rules
@@ -41,7 +41,7 @@ A wrong number teaches students something false. Correct chemistry comes first.
 | `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. | **Yes** (pour rate) |
 | `src/chemistry/` | Pure conversion and formatting functions plus their tests. No React. | No |
 | `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
-| `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. | No |
+| `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. `milestone.ts` decides when the whole-mole pulse fires (not on Empty or element switch). `introStorage.ts` is the only use of storage. | No |
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |
 

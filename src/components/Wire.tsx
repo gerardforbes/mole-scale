@@ -9,10 +9,14 @@ interface WireProps {
   points: Point[];
   label: string;
   labelAt: Point;
+  /** While pouring: a soft pulse travels along the wire in the direction of conversion. */
+  active?: boolean;
+  /** Start the pulse later, so it reads as flowing from one wire into the next. */
+  pulseDelayMs?: number;
 }
 
 /** A cable between two instruments, carrying a tag that shows the conversion step. */
-export function Wire({ points, label, labelAt }: WireProps) {
+export function Wire({ points, label, labelAt, active = false, pulseDelayMs = 0 }: WireProps) {
   const textRef = useRef<SVGTextElement>(null);
   const [textWidth, setTextWidth] = useState(label.length * LABEL_FONT_SIZE * 0.55);
 
@@ -26,10 +30,19 @@ export function Wire({ points, label, labelAt }: WireProps) {
   const start = points[0];
   const end = points[points.length - 1];
   const tagWidth = textWidth + LABEL_PADDING * 2;
+  const pointList = points.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
     <g className="wire-group">
-      <polyline points={points.map((p) => `${p.x},${p.y}`).join(' ')} className="wire" />
+      <polyline points={pointList} className="wire" />
+      {active && (
+        <polyline
+          points={pointList}
+          pathLength={100}
+          className="wire-pulse"
+          style={{ animationDelay: `${pulseDelayMs}ms` }}
+        />
+      )}
       <circle cx={start.x} cy={start.y} r={5} className="wire-plug" />
       <circle cx={end.x} cy={end.y} r={5} className="wire-plug" />
       <rect
