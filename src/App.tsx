@@ -1,17 +1,15 @@
-import { ELEMENTS } from './chemistry/elements';
+import { useReducer } from 'react';
 import { LabScene } from './components/LabScene';
-
-// Milestone 2: a fixed sample (12.30 g of carbon) so the readouts show real values.
-// Milestone 3 replaces this with live state from pouring and the + / − buttons.
-const sample = {
-  element: ELEMENTS.find((e) => e.symbol === 'C') ?? ELEMENTS[0],
-  centigrams: 1230,
-};
+import { SwitchDialog } from './components/SwitchDialog';
+import { initialLabState, labReducer } from './state/labState';
 
 export default function App() {
+  const [state, dispatch] = useReducer(labReducer, initialLabState);
+
   return (
     <div className="app">
-      <LabScene scales={[sample]} />
+      <LabScene state={state} dispatch={dispatch} />
+      <SwitchDialog pending={state.pendingSwitch} dispatch={dispatch} />
     </div>
   );
 }

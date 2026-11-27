@@ -1,50 +1,144 @@
+import { useRef } from 'react';
 import { ELEMENTS, type Element } from '../chemistry/elements';
 import text from '../content/text.json';
-import { LAYOUTS } from './layout';
+import { CAPACITY_CENTIGRAMS, type LabAction, type LabState } from '../state/labState';
+import { Jar, JAR_DRAWN_HEIGHT, JAR_DRAWN_WIDTH } from './Jar';
+import { PILE_BASE_Y } from './Balance';
+import { LAYOUTS, pourMouth } from './layout';
+import { pileSize } from './pile';
+import { PourStream } from './PourStream';
+import { ScaleControls } from './ScaleControls';
 import { Shelf } from './Shelf';
 import { Station } from './Station';
+import { useJarDrag } from './useJarDrag';
 import { useOrientation } from './useOrientation';
-
-export interface ScaleContents {
-  element: Element | null;
-  centigrams: number;
-}
+import { useSceneFit } from './useSceneFit';
 
 /** How far the wall and bench extend past the always-visible area, to fill any screen shape. */
 const BLEED = 3000;
 
-/** The whole lab: wall, bench, shelf of jars, and one station per scale. */
-export function LabScene({ scales }: { scales: ScaleContents[] }) {
+function findElement(symbol: string | null): Element | null {
+  return ELEMENTS.find((e) => e.symbol === symbol) ?? null;
+}
+
+interface LabSceneProps {
+  state: LabState;
+  dispatch: (action: LabAction) => void;
+}
+
+/** The whole lab: wall, bench, shelf of jars, one station per scale, and their buttons. */
+export function LabScene({ state, dispatch }: LabSceneProps) {
   const layout = LAYOUTS[useOrientation()];
   const { width, height, benchTop } = layout;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const fit = useSceneFit(stageRef, width, height);
+  const drag = useJarDrag({ svgRef, layout, elements: ELEMENTS, state, dispatch });
+  const selectedElement = findElement(state.selected);
+  const stations = layout.stations.slice(0, state.scales.length);
 
   return (
-    <svg
-      className="scene"
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="xMidYMid meet"
-      role="group"
-      aria-label={text.appName}
-    >
-      {/* Wall and bench, extending past the edges */}
-      <rect x={-BLEED} y={-BLEED} width={width + BLEED * 2} height={benchTop + BLEED} className="wall" />
-      <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={BLEED} className="bench-front" />
-      <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={16} className="bench-top" />
-      <rect x={-BLEED} y={benchTop + 16} width={width + BLEED * 2} height={3} className="bench-edge" />
+    <div className="stage" ref={stageRef}>
+      <svg
+        ref={svgRef}
+        className="scene"
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="group"
+        aria-label={text.appName}
+        {...drag.svgHandlers}
+      >
+        {/* Wall and bench, extending past the edges */}
+        <rect x={-BLEED} y={-BLEED} width={width + BLEED * 2} height={benchTop + BLEED} className="wall" />
+        <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={BLEED} className="bench-front" />
+        <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={16} className="bench-top" />
+        <rect x={-BLEED} y={benchTop + 16} width={width + BLEED * 2} height={3} className="bench-edge" />
 
-      <Shelf elements={ELEMENTS} shelf={layout.shelf} />
-      {layout.stations.map((station, i) => {
-        const scale = scales[i] ?? { element: null, centigrams: 0 };
-        return (
-          <Station
-            key={i}
-            layout={station}
-            benchTop={benchTop}
-            element={scale.element}
-            centigrams={scale.centigrams}
-          />
-        );
-      })}
-    </svg>
+        <Shelf
+          elements={ELEMENTS}
+          shelf={layout.shelf}
+          selected={state.selected}
+          heldSymbol={drag.held?.symbol ?? null}
+          onJarPointerDown={drag.onJarPointerDown}
+          onJarActivate={drag.onJarActivate}
+        />
+
+        {stations.map((station, i) => {
+          const scale = state.scales[i];
+          const element = findElement(scale.element);
+          return (
+            <Station
+              key={i}
+              layout={station}
+              benchTop={benchTop}
+              element={element}
+              wireElement={element ?? selectedElement}
+              centigrams={scale.centigrams}
+            />
+          );
+        })}
+
+        {drag.held && <HeldJarView held={drag.held} now={drag.now} state={state} layout={layout} />}
+      </svg>
+
+      {stations.map((station, i) => (
+        <ScaleControls
+          key={i}
+          box={station.controls}
+          fit={fit}
+          scaleIndex={i}
+          scale={state.scales[i]}
+          selected={state.selected}
+          dispatch={dispatch}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface HeldJarViewProps {
+  held: NonNullable<ReturnType<typeof useJarDrag>['held']>;
+  now: number;
+  state: LabState;
+  layout: (typeof LAYOUTS)['landscape'];
+}
+
+/** The jar in the student's hand, and the stream of powder while it pours. */
+function HeldJarView({ held, now, state, layout }: HeldJarViewProps) {
+  const element = findElement(held.symbol);
+  if (!element) return null;
+  const { pose, jarWidth } = held;
+  const jarScale = jarWidth / JAR_DRAWN_WIDTH;
+
+  let stream = null;
+  if (held.pouringOn !== null) {
+    const scale = state.scales[held.pouringOn];
+    if (scale && scale.centigrams < CAPACITY_CENTIGRAMS) {
+      const station = layout.stations[held.pouringOn];
+      const pileTop = layout.benchTop + PILE_BASE_Y - pileSize(scale.centigrams).height;
+      stream = (
+        <PourStream
+          element={element}
+          from={pourMouth(station, layout.benchTop)}
+          toY={pileTop + 4}
+          elapsed={now - held.pourStartedAt}
+        />
+      );
+    }
+  }
+
+  return (
+    <g className="held-jar">
+      {stream}
+      <g transform={`translate(${pose.x} ${pose.y}) rotate(${pose.angle})`}>
+        <Jar
+          element={element}
+          x={0}
+          baseY={(JAR_DRAWN_HEIGHT / 2) * jarScale}
+          width={jarWidth}
+          inHand
+        />
+      </g>
+    </g>
   );
 }

@@ -1,17 +1,28 @@
+import { memo, type PointerEvent } from 'react';
 import type { Element } from '../chemistry/elements';
 import { Jar } from './Jar';
-import type { SceneLayout } from './layout';
+import { jarSlots, type SceneLayout } from './layout';
 
 interface ShelfProps {
   elements: readonly Element[];
   shelf: SceneLayout['shelf'];
+  selected: string | null;
+  /** The jar currently off the shelf, if any. */
+  heldSymbol: string | null;
+  onJarPointerDown: (symbol: string, event: PointerEvent<SVGGElement>) => void;
+  onJarActivate: (symbol: string) => void;
 }
 
 /** The jars, spread evenly across the shelf rows. Adding an element adds a jar. */
-export function Shelf({ elements, shelf }: ShelfProps) {
-  const perRow = Math.ceil(elements.length / shelf.rows.length);
-  const slot = shelf.width / perRow;
-  const jarWidth = Math.min(shelf.jarWidth, slot * 0.9);
+export const Shelf = memo(function Shelf({
+  elements,
+  shelf,
+  selected,
+  heldSymbol,
+  onJarPointerDown,
+  onJarActivate,
+}: ShelfProps) {
+  const slots = jarSlots(elements.length, shelf);
 
   return (
     <g className="shelf">
@@ -26,19 +37,19 @@ export function Shelf({ elements, shelf }: ShelfProps) {
           />
         </g>
       ))}
-      {elements.map((element, i) => {
-        const row = Math.floor(i / perRow);
-        const column = i % perRow;
-        return (
-          <Jar
-            key={element.symbol}
-            element={element}
-            x={shelf.x + slot * (column + 0.5)}
-            baseY={shelf.rows[row]}
-            width={jarWidth}
-          />
-        );
-      })}
+      {elements.map((element, i) => (
+        <Jar
+          key={element.symbol}
+          element={element}
+          x={slots[i].x}
+          baseY={slots[i].baseY}
+          width={slots[i].width}
+          selected={selected === element.symbol}
+          hidden={heldSymbol === element.symbol}
+          onPointerDown={onJarPointerDown}
+          onActivate={onJarActivate}
+        />
+      ))}
     </g>
   );
-}
+});

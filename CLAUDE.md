@@ -27,7 +27,8 @@ A wrong number teaches students something false. Correct chemistry comes first.
 - Pouring runs at a **constant rate** (`POUR_RATE_GRAMS_PER_SECOND`), with no acceleration. It's driven by `requestAnimationFrame` and elapsed time.
 - **One element per scale.** Switching asks first, then empties the boat.
 - The pile in the weigh boat uses the **same size scale for every element**. Equal masses look the same.
-- Every drag action is also possible by tapping (+ / − buttons on each scale).
+- Every drag action is also possible by tapping (+ / − buttons on each scale). + adds the selected jar's element, or more of what's in the boat. Holding a button repeats steadily.
+- Dragging and pouring live in `src/components/useJarDrag.ts`. A press that doesn't move is a tap (selects the jar).
 - The scene is drawn in SVG. Supports light and dark mode, landscape and portrait, iPad 10.2-inch and up, with no page scrolling.
 - **No student data, ever.** No accounts, analytics, tracking, or network calls at runtime. Only localStorage (try/catch-guarded) to remember that the intro card was dismissed.
 
@@ -40,7 +41,7 @@ A wrong number teaches students something false. Correct chemistry comes first.
 | `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. | **Yes** (pour rate) |
 | `src/chemistry/` | Pure conversion and formatting functions plus their tests. No React. | No |
 | `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
-| `src/state/` | App state in a `useReducer`: per scale the element and mass, plus selected jar, compare on/off, intro seen. | No |
+| `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. | No |
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |
 

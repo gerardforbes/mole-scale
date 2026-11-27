@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { memo, useId, useMemo, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Element } from '../chemistry/elements';
 import text from '../content/text.json';
 import { grainStyle, makeGrains } from './grains';
@@ -19,10 +19,32 @@ interface JarProps {
   x: number;
   baseY: number;
   width: number;
+  /** Tapped by the student: lifted slightly with a heavy outline. */
+  selected?: boolean;
+  /** Taken off the shelf (it is being held or carried back). */
+  hidden?: boolean;
+  /** Lid off, for the jar in the student's hand. Not a button. */
+  inHand?: boolean;
+  onPointerDown?: (symbol: string, event: PointerEvent<SVGGElement>) => void;
+  /** Tap, click, or Enter/Space: select or unselect this jar. */
+  onActivate?: (symbol: string) => void;
 }
 
+/** Lift for a selected jar, in drawing units. */
+const SELECTED_LIFT = 10;
+
 /** A glass reagent jar with a periodic-table-style label. */
-export function Jar({ element, x, baseY, width }: JarProps) {
+export const Jar = memo(function Jar({
+  element,
+  x,
+  baseY,
+  width,
+  selected = false,
+  hidden = false,
+  inHand = false,
+  onPointerDown,
+  onActivate,
+}: JarProps) {
   const clipId = useId();
   const scale = width / JAR_DRAWN_WIDTH;
   const style = grainStyle(element.texture);
@@ -33,15 +55,32 @@ export function Jar({ element, x, baseY, width }: JarProps) {
   const accessibleName = `${element.name}, ${element.molarMass} ${text.units.gramsPerMole}`;
   const longName = element.name.length > 9;
 
+  const lift = selected ? SELECTED_LIFT * scale : 0;
+  const buttonProps = inHand
+    ? { 'aria-hidden': true }
+    : {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': accessibleName,
+        'aria-pressed': selected,
+        onPointerDown: (event: PointerEvent<SVGGElement>) => onPointerDown?.(element.symbol, event),
+        onClick: () => onActivate?.(element.symbol),
+        onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onActivate?.(element.symbol);
+          }
+        },
+      };
+
   return (
     <g
-      className="jar"
-      role="button"
-      tabIndex={0}
-      aria-label={accessibleName}
-      transform={`translate(${x - width / 2} ${baseY - JAR_DRAWN_HEIGHT * scale}) scale(${scale})`}
+      className={`jar${selected ? ' jar-selected' : ''}${inHand ? ' jar-in-hand' : ''}`}
+      visibility={hidden ? 'hidden' : undefined}
+      transform={`translate(${x - width / 2} ${baseY - JAR_DRAWN_HEIGHT * scale - lift}) scale(${scale})`}
+      {...buttonProps}
     >
-      <ellipse cx={50} cy={160} rx={46} ry={4} className="shadow" />
+      {!inHand && <ellipse cx={50} cy={160 + lift / scale} rx={46} ry={4} className="shadow" />}
       <clipPath id={clipId}>
         <path d={BODY_PATH} />
       </clipPath>
@@ -64,11 +103,15 @@ export function Jar({ element, x, baseY, width }: JarProps) {
       <path d={BODY_PATH} className="jar-glass" />
       <rect x={11} y={60} width={5} height={86} rx={2.5} className="jar-highlight" />
 
-      {/* Screw-top lid */}
-      <rect x={26} y={8} width={48} height={24} rx={3} className="jar-lid" />
-      {[32, 38, 44, 50, 56, 62, 68].map((lx) => (
-        <line key={lx} x1={lx} y1={11} x2={lx} y2={29} className="jar-lid-ridge" />
-      ))}
+      {/* Screw-top lid (off while pouring) */}
+      {!inHand && (
+        <>
+          <rect x={26} y={8} width={48} height={24} rx={3} className="jar-lid" />
+          {[32, 38, 44, 50, 56, 62, 68].map((lx) => (
+            <line key={lx} x1={lx} y1={11} x2={lx} y2={29} className="jar-lid-ridge" />
+          ))}
+        </>
+      )}
 
       {/* Label tile */}
       <rect x={13} y={70} width={74} height={76} rx={2} className="jar-label" />
@@ -91,4 +134,4 @@ export function Jar({ element, x, baseY, width }: JarProps) {
       </text>
     </g>
   );
-}
+});

@@ -1,15 +1,16 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { Element } from '../chemistry/elements';
 import { formatGrams } from '../chemistry/format';
 import text from '../content/text.json';
 import { grainStyle, makeGrains } from './grains';
 import { GrainShape } from './GrainShape';
+import { CAPACITY_CENTIGRAMS } from '../state/labState';
 import { moundHeightAt, moundPath, pileSize } from './pile';
 
 /** Most grains drawn in the pile at once, to stay smooth on older iPads. */
 const MAX_PILE_GRAINS = 180;
 /** Where the pile's base sits, measured up from the bench. */
-const PILE_BASE_Y = -118;
+export const PILE_BASE_Y = -118;
 
 export const BALANCE_HALF_WIDTH = 115;
 
@@ -22,7 +23,7 @@ interface BalanceProps {
 }
 
 /** A digital lab balance with a weigh boat and a dark display showing grams. */
-export function Balance({ x, baseY, element, centigrams }: BalanceProps) {
+export const Balance = memo(function Balance({ x, baseY, element, centigrams }: BalanceProps) {
   return (
     <g className="balance" transform={`translate(${x} ${baseY})`}>
       <ellipse cx={0} cy={0} rx={122} ry={5} className="shadow" />
@@ -36,12 +37,17 @@ export function Balance({ x, baseY, element, centigrams }: BalanceProps) {
       {/* Display */}
       <rect x={-84} y={-60} width={168} height={46} rx={4} className="balance-bezel" />
       <rect x={-80} y={-57} width={160} height={40} rx={2} className="lcd" />
-      <text x={52} y={-27} textAnchor="end" fontSize={28} className="lcd-text">
+      <text x={52} y={-27} textAnchor="end" fontSize={26} className="lcd-text">
         {formatGrams(centigrams)}
       </text>
       <text x={60} y={-27} fontSize={18} className="lcd-text">
         {text.units.grams}
       </text>
+      {centigrams >= CAPACITY_CENTIGRAMS && (
+        <text x={-75} y={-27} fontSize={13} className="lcd-text lcd-max">
+          {text.balance.max}
+        </text>
+      )}
 
       {/* Pan and weigh boat */}
       <rect x={-8} y={-86} width={16} height={12} className="balance-pillar" />
@@ -52,7 +58,7 @@ export function Balance({ x, baseY, element, centigrams }: BalanceProps) {
       {element && centigrams > 0 && <Pile element={element} centigrams={centigrams} />}
     </g>
   );
-}
+});
 
 function Pile({ element, centigrams }: { element: Element; centigrams: number }) {
   const size = pileSize(centigrams);

@@ -30,6 +30,16 @@
   --readout-text: #f4f6f7;
   --readout-secondary: #c9d0d6;
   --readout-caption: #a3acb4;
+
+  --button-bg: #f7f7f5;
+  --button-text: #1c1d1f;
+  --button-border: #8b9197;
+  --button-pressed: #dcdfe2;
+  --button-disabled-text: #6b7076;
+  --accent: #0a5cc2;
+  --dialog-bg: #ffffff;
+  --dialog-text: #1c1d1f;
+  --selected: #0a5cc2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +65,16 @@
 
     --readout-case: #1c1f23;
     --readout-case-edge: #5a626a;
+
+    --button-bg: #33383e;
+    --button-text: #f1f3f5;
+    --button-border: #6c747c;
+    --button-pressed: #4a5158;
+    --button-disabled-text: #9aa1a8;
+    --accent: #4d9bff;
+    --dialog-bg: #2a2e33;
+    --dialog-text: #f1f3f5;
+    --selected: #5aa7ff;
   }
 }
 
@@ -79,6 +99,13 @@ body {
   background: var(--wall);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
+}
+
+/* The stage holds the scene drawing plus the on-screen buttons placed over it. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 /* The lab scene: dragging here must never scroll, zoom, select text, or pop up a menu. */
@@ -119,7 +146,11 @@ body {
 .jar-symbol { fill: #111214; font-weight: 700; }
 .jar-name { fill: #1f2124; font-weight: 500; }
 .jar-mass { fill: #33363a; }
-.jar:focus-visible .jar-label { stroke: #0a64d8; stroke-width: 3; }
+.jar:focus-visible .jar-label { stroke: var(--selected); stroke-width: 3; }
+/* Selected: lifted (see Jar.tsx) plus a heavy outline, so it never relies on color alone. */
+.jar-selected .jar-label { stroke: var(--selected); stroke-width: 4; }
+.jar-selected .jar-glass { stroke: var(--selected); stroke-width: 3; }
+.jar-in-hand { pointer-events: none; }
 
 /* Balance */
 .balance-body { fill: #d9dcdf; stroke: #9da3a9; stroke-width: 1.5; }
@@ -128,6 +159,7 @@ body {
 .balance-bezel { fill: #3b4045; }
 .lcd { fill: #111a17; }
 .scene .lcd-text { fill: #dff3e8; font-family: var(--font-lcd); }
+.scene .lcd-max { fill: #ffd27a; font-weight: 700; }
 .balance-pillar { fill: #8f969c; }
 .balance-pan { fill: #c5cacf; stroke: #959ba1; stroke-width: 1; }
 .weigh-boat { fill: #f2f2ee; stroke: #a9a9a2; stroke-width: 1.2; }
@@ -146,3 +178,68 @@ body {
 .wire-plug { fill: var(--wire-plug); }
 .wire-label-bg { fill: var(--wire-label-bg); stroke: var(--wire-label-border); stroke-width: 1.2; }
 .wire-label-text { fill: var(--wire-label-text); font-weight: 600; }
+
+/* + / − and Empty buttons beside each balance */
+.scale-controls {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.25fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+}
+.scale-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 1.5px solid var(--button-border);
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.scale-controls button:active:not(:disabled) { background: var(--button-pressed); }
+.scale-controls button:disabled {
+  color: var(--button-disabled-text);
+  border-style: dashed;
+  cursor: default;
+}
+.scale-controls button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scale-controls .empty-button { grid-column: 5; grid-row: 1 / span 2; }
+
+/* "Empty the boat and switch to Zinc?" */
+.switch-dialog {
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 24px;
+  border: 1px solid var(--button-border);
+  border-radius: 10px;
+  background: var(--dialog-bg);
+  color: var(--dialog-text);
+  font-size: 1.15rem;
+}
+.switch-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.switch-dialog p { margin: 0 0 20px; line-height: 1.35; }
+.dialog-buttons { display: flex; gap: 12px; justify-content: flex-end; }
+.dialog-buttons button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--button-border);
+  border-radius: 6px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  font: inherit;
+  font-weight: 600;
+}
+.dialog-buttons .primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  .dialog-buttons .primary { color: #0b1a2e; }
+}

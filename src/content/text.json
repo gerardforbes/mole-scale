@@ -19,7 +19,9 @@
   },
   "buttons": {
     "empty": "Empty",
-    "compare": "Compare"
+    "compare": "Compare",
+    "addLabel": "Add {amount} grams",
+    "removeLabel": "Remove {amount} grams"
   },
   "balance": {
     "max": "Max"

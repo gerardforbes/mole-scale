@@ -1,0 +1,134 @@
+// Tests for the riskiest rules: mass limits and switching elements.
+
+import { describe, expect, it } from 'vitest';
+import { computeReadouts, gramsToCentigrams } from '../chemistry';
+import { POUR_RATE_GRAMS_PER_SECOND, TAP_STEPS_GRAMS } from '../config';
+import { CAPACITY_CENTIGRAMS, initialLabState, labReducer, type LabAction, type LabState } from './labState';
+import { centigramsPouredAfter } from './pour';
+
+function run(actions: LabAction[], start: LabState = initialLabState): LabState {
+  return actions.reduce(labReducer, start);
+}
+
+const add = (symbol: string, grams: number): LabAction => ({
+  type: 'add',
+  scaleIndex: 0,
+  symbol,
+  centigrams: gramsToCentigrams(grams),
+});
+const remove = (grams: number): LabAction => ({
+  type: 'remove',
+  scaleIndex: 0,
+  centigrams: gramsToCentigrams(grams),
+});
+
+describe('mass limits', () => {
+  it('never goes below 0.00 g', () => {
+    const state = run([add('S', 1), remove(10)]);
+    expect(state.scales[0]).toEqual({ element: null, centigrams: 0 });
+  });
+
+  it('removing from an empty boat does nothing', () => {
+    const state = run([remove(0.01)]);
+    expect(state.scales[0].centigrams).toBe(0);
+  });
+
+  it('never goes above the 500.00 g capacity', () => {
+    const state = run([add('Au', 499), add('Au', 10)]);
+    expect(state.scales[0].centigrams).toBe(CAPACITY_CENTIGRAMS);
+    expect(CAPACITY_CENTIGRAMS).toBe(50000);
+    const more = labReducer(state, add('Au', 0.01));
+    expect(more.scales[0].centigrams).toBe(50000);
+  });
+
+  it('empties back to nothing', () => {
+    const state = run([add('Fe', 12.5), { type: 'empty', scaleIndex: 0 }]);
+    expect(state.scales[0]).toEqual({ element: null, centigrams: 0 });
+  });
+
+  it('reaches exactly 32.06 g of sulfur with the + buttons (= 1.00 mol)', () => {
+    expect(TAP_STEPS_GRAMS).toEqual([0.01, 0.1, 1, 10]);
+    const presses = [10, 10, 10, 1, 1, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01].map((g) => add('S', g));
+    const state = run(presses);
+    expect(state.scales[0]).toEqual({ element: 'S', centigrams: 3206 });
+    expect(computeReadouts(3206, 32.06).moles).toBe('1.00');
+  });
+
+  it('adding 0.01 g a thousand times gives exactly 10.00 g (no drift)', () => {
+    const state = run(Array.from({ length: 1000 }, () => add('C', 0.01)));
+    expect(state.scales[0].centigrams).toBe(1000);
+  });
+});
+
+describe('one element per scale', () => {
+  it('adding the same element just adds more', () => {
+    const state = run([add('Zn', 5), add('Zn', 5)]);
+    expect(state.scales[0]).toEqual({ element: 'Zn', centigrams: 1000 });
+    expect(state.pendingSwitch).toBeNull();
+  });
+
+  it('adding a different element asks first and changes nothing yet', () => {
+    const state = run([add('S', 5), add('Zn', 1)]);
+    expect(state.scales[0]).toEqual({ element: 'S', centigrams: 500 });
+    expect(state.pendingSwitch).toEqual({ scaleIndex: 0, symbol: 'Zn', centigrams: 100 });
+  });
+
+  it('confirming empties the boat, then starts fresh with the new element', () => {
+    const state = run([add('S', 5), add('Zn', 1), { type: 'confirmSwitch' }]);
+    expect(state.scales[0]).toEqual({ element: 'Zn', centigrams: 100 });
+    expect(state.pendingSwitch).toBeNull();
+    expect(state.selected).toBe('Zn');
+  });
+
+  it('confirming a switch from pouring empties the boat and adds nothing', () => {
+    const state = run([
+      add('S', 5),
+      { type: 'requestSwitch', scaleIndex: 0, symbol: 'Cu', centigrams: 0 },
+      { type: 'confirmSwitch' },
+    ]);
+    expect(state.scales[0]).toEqual({ element: null, centigrams: 0 });
+    expect(state.selected).toBe('Cu');
+  });
+
+  it('cancelling keeps the boat as it was', () => {
+    const state = run([add('S', 5), add('Zn', 1), { type: 'cancelSwitch' }]);
+    expect(state.scales[0]).toEqual({ element: 'S', centigrams: 500 });
+    expect(state.pendingSwitch).toBeNull();
+  });
+
+  it('nothing is added while the question is showing', () => {
+    const state = run([add('S', 5), add('Zn', 1), add('S', 1), add('Zn', 1)]);
+    expect(state.scales[0]).toEqual({ element: 'S', centigrams: 500 });
+  });
+
+  it('a different element can go straight onto an emptied boat', () => {
+    const state = run([add('S', 5), { type: 'empty', scaleIndex: 0 }, add('Zn', 1)]);
+    expect(state.scales[0]).toEqual({ element: 'Zn', centigrams: 100 });
+    expect(state.pendingSwitch).toBeNull();
+  });
+});
+
+describe('pour rate', () => {
+  it(`pours ${POUR_RATE_GRAMS_PER_SECOND} g per second`, () => {
+    expect(centigramsPouredAfter(1000)).toBe(POUR_RATE_GRAMS_PER_SECOND * 100);
+    expect(centigramsPouredAfter(5000)).toBe(POUR_RATE_GRAMS_PER_SECOND * 500);
+  });
+
+  it('is the same however unevenly the frames arrive', () => {
+    const frameTimes = [0, 16.7, 33.4, 90, 91, 140.2, 400, 401.5, 1000];
+    // Each frame adds only what is new since the last frame, as the pour loop does.
+    let state = initialLabState;
+    let pouredSoFar = 0;
+    for (const t of frameTimes) {
+      const total = centigramsPouredAfter(t);
+      state = labReducer(state, { type: 'add', scaleIndex: 0, symbol: 'C', centigrams: total - pouredSoFar });
+      pouredSoFar = total;
+    }
+    expect(state.scales[0].centigrams).toBe(POUR_RATE_GRAMS_PER_SECOND * 100);
+  });
+
+  it('pours nothing before it starts', () => {
+    expect(centigramsPouredAfter(0)).toBe(0);
+    expect(centigramsPouredAfter(-5)).toBe(0);
+  });
+});
