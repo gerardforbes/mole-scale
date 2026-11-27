@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs the tests before every commit. If any fail, the commit is stopped.
+echo "Running tests before commit..."
+npm test --silent || {
+  echo "Tests failed. Commit stopped. Fix the problem (or ask Claude Code to) and try again."
+  exit 1
+}

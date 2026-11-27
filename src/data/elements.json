@@ -1,0 +1,12 @@
+[
+  { "symbol": "C",  "name": "Carbon",    "molarMass": 12.011, "color": "#2b2b2b", "texture": "Black powder" },
+  { "symbol": "Mg", "name": "Magnesium", "molarMass": 24.305, "color": "#c9ccd1", "texture": "Silvery-white turnings" },
+  { "symbol": "Al", "name": "Aluminum",  "molarMass": 26.982, "color": "#a9adb3", "texture": "Silver-gray powder" },
+  { "symbol": "S",  "name": "Sulfur",    "molarMass": 32.06,  "color": "#e8d23a", "texture": "Bright yellow powder" },
+  { "symbol": "Ca", "name": "Calcium",   "molarMass": 40.078, "color": "#d6d3c9", "texture": "Dull gray-white granules" },
+  { "symbol": "Fe", "name": "Iron",      "molarMass": 55.845, "color": "#4a4c50", "texture": "Dark gray filings" },
+  { "symbol": "Cu", "name": "Copper",    "molarMass": 63.546, "color": "#b8643a", "texture": "Reddish-orange powder" },
+  { "symbol": "Zn", "name": "Zinc",      "molarMass": 65.38,  "color": "#8e9aa6", "texture": "Bluish-gray powder" },
+  { "symbol": "Ag", "name": "Silver",    "molarMass": 107.87, "color": "#d9dbde", "texture": "Bright silver granules" },
+  { "symbol": "Au", "name": "Gold",      "molarMass": 196.97, "color": "#d4a52c", "texture": "Gold granules" }
+]
