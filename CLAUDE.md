@@ -70,6 +70,8 @@ Publishing needs **both** `npm test` and `npm run build` to pass. A JSON typo in
 
 Tests cover the chemistry and the rules, not the look. After any visual or layout change, build and preview the app and look at it at iPad sizes in light and dark mode, with Compare off and on: 1080 × 740 and 810 × 1010 (10.2-inch iPad in Safari), and 1366 × 950 and 1024 × 1270 (13-inch). Check that nothing scrolls or overlaps, every button is at least 44 × 44 pt, and the longest values fit (500 g of carbon = 26-digit atoms; 0.01 g of gold = `0.0000508 mol`). Don't add browser-testing libraries to the project for this; use a temporary folder.
 
+**Always test dragging with real touch input, not only a mouse.** On touch screens the browser ties the finger to the element it first touched (implicit pointer capture), which a mouse never does. A drag that works with a mouse can fail completely on an iPad. In Chrome, simulate a finger with the DevTools protocol (`Input.dispatchTouchEvent` in a touch-enabled browser context).
+
 ## Workflow rules
 
 - Run `npm test` before every commit. The pre-commit hook does this automatically.

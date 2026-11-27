@@ -245,7 +245,13 @@ export function useJarDrag({ svgRef, layout, elements, state, dispatch }: Option
       onPointerMove,
       onPointerUp: release,
       onPointerCancel: release,
-      onLostPointerCapture: release,
+      // On touch screens the browser first ties the finger to the jar itself. When the
+      // drag starts we hand the finger to the whole scene, and the jar reports "lost
+      // capture". That notice bubbles up here, but it is not the finger lifting, so only
+      // the scene itself losing the finger ends the drag.
+      onLostPointerCapture: (event: PointerEvent<SVGSVGElement>) => {
+        if (event.target === event.currentTarget) release(event);
+      },
     },
   };
 }
