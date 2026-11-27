@@ -1,8 +1,9 @@
-// Where everything sits in the lab scene, for each iPad orientation.
-// Units are "scene units": the whole drawing is scaled to fit the screen,
-// so these numbers are relative, not pixels.
+// Where everything sits in the lab scene, for each iPad orientation, with one
+// scale or two (Compare). Units are "scene units": the whole drawing is scaled
+// to fit the screen, so these numbers are relative, not pixels.
 
 export type Orientation = 'landscape' | 'portrait';
+export type ScaleMode = 'single' | 'compare';
 
 export interface Point {
   x: number;
@@ -18,9 +19,13 @@ export interface Box {
 
 /** One balance with its moles box, atoms box, and the two wires between them. */
 export interface StationLayout {
-  /** Center of the balance, left to right. It stands on the bench top. */
+  /** Height of the bench top this station stands on. */
+  benchTop: number;
+  /** Center of the balance, left to right. */
   balanceX: number;
+  /** The moles box stands on the bench beside the balance. */
   moles: Box;
+  /** The atoms box is mounted on the bench front, below. */
   atoms: Box;
   /** Font size of the big atoms number (shrinks automatically if it ever wouldn't fit). */
   atomsFontSize: number;
@@ -36,81 +41,177 @@ export interface StationLayout {
   pourZone: Box;
 }
 
+/** A bench: its top surface, and where its front panel ends (null = runs off the bottom). */
+export interface Bench {
+  top: number;
+  bottom: number | null;
+}
+
 export interface SceneLayout {
   /** The area that is always visible. The wall and bench extend beyond it. */
   width: number;
   height: number;
-  /** Height of the bench's top surface. */
-  benchTop: number;
+  benches: Bench[];
   shelf: {
     x: number;
     width: number;
     /** The surfaces jars stand on, top row first. */
     rows: number[];
-    /** Wall-mounted shelf boards to draw (the bench itself is not one). */
+    /** Wall-mounted shelf boards to draw. */
     boards: number[];
     jarWidth: number;
   };
+  /** How high above the bench a pouring jar's mouth is. */
+  mouthHeight: number;
   stations: StationLayout[];
+}
+
+const BALANCE_HALF_WIDTH = 115;
+/** The grams wire leaves the balance this far above the bench. */
+const GRAMS_WIRE_HEIGHT = 38;
+
+interface StationSpec {
+  benchTop: number;
+  balanceX: number;
+  moles: { x: number; width: number; height: number };
+  atoms: Box;
+  atomsFontSize: number;
+  controls: Box;
+  pourZone: Box;
+}
+
+/** Work out a station's wires and label positions from where its boxes are. */
+function station(spec: StationSpec): StationLayout {
+  const { benchTop, balanceX, atoms } = spec;
+  const moles: Box = { ...spec.moles, y: benchTop - spec.moles.height };
+  const wireY = benchTop - GRAMS_WIRE_HEIGHT;
+  const balanceRight = balanceX + BALANCE_HALF_WIDTH;
+  const molesCenter = moles.x + moles.width / 2;
+  return {
+    benchTop,
+    balanceX,
+    moles,
+    atoms,
+    atomsFontSize: spec.atomsFontSize,
+    gramsWire: [
+      { x: balanceRight, y: wireY },
+      { x: moles.x, y: wireY },
+    ],
+    // The tag sits just above the wire, so the pulse along the wire stays visible.
+    gramsLabel: { x: (balanceRight + moles.x) / 2, y: wireY - 29 },
+    atomsWire: [
+      { x: molesCenter, y: benchTop },
+      { x: molesCenter, y: atoms.y },
+    ],
+    // The tag sits just left of the wire.
+    atomsLabel: { x: molesCenter - 90, y: (benchTop + atoms.y) / 2 },
+    controls: spec.controls,
+    pourZone: spec.pourZone,
+  };
 }
 
 const LANDSCAPE: SceneLayout = {
   width: 1200,
   height: 760,
-  benchTop: 470,
+  benches: [{ top: 470, bottom: null }],
   shelf: { x: 30, width: 470, rows: [250, 470], boards: [250], jarWidth: 84 },
+  mouthHeight: 240,
   stations: [
-    {
+    station({
+      benchTop: 470,
       balanceX: 620,
-      moles: { x: 900, y: 335, width: 270, height: 135 },
+      moles: { x: 900, width: 270, height: 135 },
       atoms: { x: 300, y: 545, width: 870, height: 180 },
       atomsFontSize: 40,
-      gramsWire: [
-        { x: 735, y: 432 },
-        { x: 900, y: 432 },
-      ],
-      gramsLabel: { x: 818, y: 403 },
-      atomsWire: [
-        { x: 1035, y: 470 },
-        { x: 1035, y: 545 },
-      ],
-      atomsLabel: { x: 945, y: 507 },
       controls: { x: 880, y: 190, width: 310, height: 112 },
       pourZone: { x: 495, y: 40, width: 250, height: 370 },
-    },
+    }),
   ],
 };
 
 const PORTRAIT: SceneLayout = {
   width: 800,
   height: 1100,
-  benchTop: 800,
+  benches: [{ top: 800, bottom: null }],
   shelf: { x: 30, width: 740, rows: [250, 450], boards: [250, 450], jarWidth: 104 },
+  mouthHeight: 240,
   stations: [
-    {
+    station({
+      benchTop: 800,
       balanceX: 230,
-      moles: { x: 500, y: 660, width: 270, height: 140 },
+      moles: { x: 500, width: 270, height: 140 },
       atoms: { x: 30, y: 870, width: 740, height: 180 },
       atomsFontSize: 34,
-      gramsWire: [
-        { x: 345, y: 762 },
-        { x: 500, y: 762 },
-      ],
-      gramsLabel: { x: 423, y: 733 },
-      atomsWire: [
-        { x: 635, y: 800 },
-        { x: 635, y: 870 },
-      ],
-      atomsLabel: { x: 545, y: 835 },
       controls: { x: 470, y: 522, width: 310, height: 112 },
       pourZone: { x: 90, y: 470, width: 280, height: 290 },
-    },
+    }),
   ],
 };
 
-export const LAYOUTS: Record<Orientation, SceneLayout> = {
-  landscape: LANDSCAPE,
-  portrait: PORTRAIT,
+// Compare, landscape: one row of jars across the top, two stations side by side.
+const LANDSCAPE_COMPARE: SceneLayout = {
+  width: 1300,
+  height: 830,
+  benches: [{ top: 560, bottom: null }],
+  shelf: { x: 30, width: 1030, rows: [200], boards: [200], jarWidth: 84 },
+  mouthHeight: 240,
+  stations: [
+    station({
+      benchTop: 560,
+      balanceX: 190,
+      moles: { x: 455, width: 200, height: 135 },
+      atoms: { x: 20, y: 640, width: 625, height: 165 },
+      atomsFontSize: 27,
+      controls: { x: 365, y: 290, width: 290, height: 112 },
+      pourZone: { x: 60, y: 250, width: 270, height: 270 },
+    }),
+    station({
+      benchTop: 560,
+      balanceX: 830,
+      moles: { x: 1095, width: 200, height: 135 },
+      atoms: { x: 655, y: 640, width: 625, height: 165 },
+      atomsFontSize: 27,
+      controls: { x: 1000, y: 290, width: 290, height: 112 },
+      pourZone: { x: 700, y: 250, width: 270, height: 270 },
+    }),
+  ],
+};
+
+// Compare, portrait: the shelf stays at the top; two benches stacked below it.
+const PORTRAIT_COMPARE: SceneLayout = {
+  width: 800,
+  height: 1275,
+  benches: [
+    { top: 600, bottom: 805 },
+    { top: 1060, bottom: null },
+  ],
+  shelf: { x: 30, width: 430, rows: [160, 330], boards: [160, 330], jarWidth: 80 },
+  mouthHeight: 200,
+  stations: [
+    station({
+      benchTop: 600,
+      balanceX: 200,
+      moles: { x: 470, width: 300, height: 135 },
+      atoms: { x: 30, y: 640, width: 740, height: 160 },
+      atomsFontSize: 32,
+      controls: { x: 470, y: 345, width: 310, height: 112 },
+      pourZone: { x: 70, y: 350, width: 270, height: 215 },
+    }),
+    station({
+      benchTop: 1060,
+      balanceX: 200,
+      moles: { x: 470, width: 300, height: 135 },
+      atoms: { x: 30, y: 1100, width: 740, height: 160 },
+      atomsFontSize: 32,
+      controls: { x: 470, y: 812, width: 310, height: 110 },
+      pourZone: { x: 70, y: 830, width: 270, height: 210 },
+    }),
+  ],
+};
+
+export const LAYOUTS: Record<Orientation, Record<ScaleMode, SceneLayout>> = {
+  landscape: { single: LANDSCAPE, compare: LANDSCAPE_COMPARE },
+  portrait: { single: PORTRAIT, compare: PORTRAIT_COMPARE },
 };
 
 export function isInside(point: Point, box: Box): boolean {
@@ -148,17 +249,15 @@ export interface Pose {
 export const POUR_ANGLE = 115;
 /** The jar's mouth, measured from its center, before scaling (the jar is drawn 100 × 160). */
 const MOUTH_FROM_CENTER = 50;
-/** How high above the bench the jar's mouth is while pouring. */
-const MOUTH_HEIGHT = 240;
 
 /** Where the stream of powder starts while pouring onto a station. */
-export function pourMouth(station: StationLayout, benchTop: number): Point {
-  return { x: station.balanceX, y: benchTop - MOUTH_HEIGHT };
+export function pourMouth(station: StationLayout, mouthHeight: number): Point {
+  return { x: station.balanceX, y: station.benchTop - mouthHeight };
 }
 
 /** The tipped jar's pose, placed so its mouth sits above the weigh boat. */
-export function pourPose(station: StationLayout, benchTop: number, jarWidth: number): Pose {
-  const mouth = pourMouth(station, benchTop);
+export function pourPose(station: StationLayout, mouthHeight: number, jarWidth: number): Pose {
+  const mouth = pourMouth(station, mouthHeight);
   const reach = MOUTH_FROM_CENTER * (jarWidth / 100);
   const radians = (POUR_ANGLE * Math.PI) / 180;
   return {

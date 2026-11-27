@@ -4,7 +4,7 @@ import text from '../content/text.json';
 import { CAPACITY_CENTIGRAMS, type LabAction, type LabState } from '../state/labState';
 import { Jar, JAR_DRAWN_HEIGHT, JAR_DRAWN_WIDTH } from './Jar';
 import { PILE_BASE_Y } from './Balance';
-import { LAYOUTS, pourMouth } from './layout';
+import { LAYOUTS, pourMouth, type SceneLayout } from './layout';
 import { pileSize } from './pile';
 import { PourStream } from './PourStream';
 import { ScaleControls } from './ScaleControls';
@@ -28,8 +28,8 @@ interface LabSceneProps {
 
 /** The whole lab: wall, bench, shelf of jars, one station per scale, and their buttons. */
 export function LabScene({ state, dispatch }: LabSceneProps) {
-  const layout = LAYOUTS[useOrientation()];
-  const { width, height, benchTop } = layout;
+  const layout = LAYOUTS[useOrientation()][state.compare ? 'compare' : 'single'];
+  const { width, height } = layout;
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const fit = useSceneFit(stageRef, width, height);
@@ -48,11 +48,21 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
         aria-label={text.appName}
         {...drag.svgHandlers}
       >
-        {/* Wall and bench, extending past the edges */}
-        <rect x={-BLEED} y={-BLEED} width={width + BLEED * 2} height={benchTop + BLEED} className="wall" />
-        <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={BLEED} className="bench-front" />
-        <rect x={-BLEED} y={benchTop} width={width + BLEED * 2} height={16} className="bench-top" />
-        <rect x={-BLEED} y={benchTop + 16} width={width + BLEED * 2} height={3} className="bench-edge" />
+        {/* Wall and benches, extending past the edges */}
+        <rect x={-BLEED} y={-BLEED} width={width + BLEED * 2} height={height + BLEED * 2} className="wall" />
+        {layout.benches.map((bench) => {
+          const frontHeight = (bench.bottom ?? height + BLEED) - bench.top;
+          return (
+            <g key={bench.top}>
+              <rect x={-BLEED} y={bench.top} width={width + BLEED * 2} height={frontHeight} className="bench-front" />
+              <rect x={-BLEED} y={bench.top} width={width + BLEED * 2} height={16} className="bench-top" />
+              <rect x={-BLEED} y={bench.top + 16} width={width + BLEED * 2} height={3} className="bench-edge" />
+              {bench.bottom !== null && (
+                <rect x={-BLEED} y={bench.bottom - 4} width={width + BLEED * 2} height={4} className="bench-edge" />
+              )}
+            </g>
+          );
+        })}
 
         <Shelf
           elements={ELEMENTS}
@@ -70,7 +80,6 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
             <Station
               key={i}
               layout={station}
-              benchTop={benchTop}
               element={element}
               wireElement={element ?? selectedElement}
               centigrams={scale.centigrams}
@@ -101,7 +110,7 @@ interface HeldJarViewProps {
   held: NonNullable<ReturnType<typeof useJarDrag>['held']>;
   now: number;
   state: LabState;
-  layout: (typeof LAYOUTS)['landscape'];
+  layout: SceneLayout;
 }
 
 /** The jar in the student's hand, and the stream of powder while it pours. */
@@ -116,11 +125,11 @@ function HeldJarView({ held, now, state, layout }: HeldJarViewProps) {
     const scale = state.scales[held.pouringOn];
     if (scale && scale.centigrams < CAPACITY_CENTIGRAMS) {
       const station = layout.stations[held.pouringOn];
-      const pileTop = layout.benchTop + PILE_BASE_Y - pileSize(scale.centigrams).height;
+      const pileTop = station.benchTop + PILE_BASE_Y - pileSize(scale.centigrams).height;
       stream = (
         <PourStream
           element={element}
-          from={pourMouth(station, layout.benchTop)}
+          from={pourMouth(station, layout.mouthHeight)}
           toY={pileTop + 4}
           elapsed={now - held.pourStartedAt}
         />

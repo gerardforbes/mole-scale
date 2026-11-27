@@ -40,8 +40,8 @@ A wrong number teaches students something false. Correct chemistry comes first.
 | `src/content/text.json` | Every word shown on screen. | **Yes** |
 | `src/config.ts` | Pour rate, balance capacity, tap step sizes, Avogadro's number. | **Yes** (pour rate) |
 | `src/chemistry/` | Pure conversion and formatting functions plus their tests. No React. | No |
-| `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
-| `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. `milestone.ts` decides when the whole-mole pulse fires (not on Empty or element switch). `introStorage.ts` is the only use of storage. | No |
+| `src/components/` | Shelf, Jar, Balance, ReadoutMoles, ReadoutAtoms, Wire, IntroCard, CompareToggle. The scene is one SVG (`LabScene.tsx`); positions for landscape and portrait, with one scale or two (Compare), live in `layout.ts`, and the pile-size rule in `pile.ts`. | No |
+| `src/state/` | App state in a `useReducer` (`labState.ts`): per scale the element and mass, plus selected jar and the pending "switch element?" question. All mass rules (0 to 500 g, one element per scale, Compare adding/removing the second scale) live in the reducer and are tested there. `pour.ts` turns elapsed time into grams poured. `milestone.ts` decides when the whole-mole pulse fires (not on Empty or element switch). `introStorage.ts` is the only use of storage. | No |
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |
 

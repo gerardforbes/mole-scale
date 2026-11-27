@@ -107,7 +107,7 @@ export function useJarDrag({ svgRef, layout, elements, state, dispatch }: Option
         held.pouringOn = null;
         target = home;
       } else if (stationIndex >= 0) {
-        target = pourPose(layout.stations[stationIndex], layout.benchTop, jarWidth);
+        target = pourPose(layout.stations[stationIndex], layout.mouthHeight, jarWidth);
         if (held.pouringOn !== stationIndex) {
           held.pouringOn = stationIndex;
           held.pourStartedAt = time;

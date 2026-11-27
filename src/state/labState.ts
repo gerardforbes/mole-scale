@@ -27,6 +27,8 @@ export interface LabState {
   pendingSwitch: PendingSwitch | null;
   /** Whether the "What's a mole?" card is showing. */
   introOpen: boolean;
+  /** Whether the second scale (Compare) is showing. */
+  compare: boolean;
 }
 
 export type LabAction =
@@ -38,6 +40,7 @@ export type LabAction =
   | { type: 'requestSwitch'; scaleIndex: number; symbol: string; centigrams: number }
   | { type: 'confirmSwitch' }
   | { type: 'cancelSwitch' }
+  | { type: 'toggleCompare' }
   | { type: 'openIntro' }
   | { type: 'closeIntro' };
 
@@ -48,6 +51,7 @@ export const initialLabState: LabState = {
   selected: null,
   pendingSwitch: null,
   introOpen: false,
+  compare: false,
 };
 
 /** The starting state, showing the intro card unless it was dismissed on this device before. */
@@ -120,6 +124,14 @@ export function labReducer(state: LabState, action: LabAction): LabState {
 
     case 'cancelSwitch':
       return { ...state, pendingSwitch: null };
+
+    case 'toggleCompare':
+      if (state.compare) {
+        // Turning Compare off removes the second scale and everything on it.
+        const pending = state.pendingSwitch?.scaleIndex === 1 ? null : state.pendingSwitch;
+        return { ...state, compare: false, scales: state.scales.slice(0, 1), pendingSwitch: pending };
+      }
+      return { ...state, compare: true, scales: [state.scales[0], EMPTY_SCALE] };
 
     case 'openIntro':
       return { ...state, introOpen: true };

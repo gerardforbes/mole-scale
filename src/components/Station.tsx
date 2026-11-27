@@ -11,7 +11,6 @@ import { Wire } from './Wire';
 
 interface StationProps {
   layout: StationLayout;
-  benchTop: number;
   /** The element in the boat (null when empty). */
   element: Element | null;
   /** The element whose molar mass the wire shows: what's in the boat, or else the selected jar. */
@@ -27,7 +26,6 @@ const SECOND_WIRE_DELAY_MS = 450;
 /** One balance with its moles box, atoms box, and the conversion wires. */
 export const Station = memo(function Station({
   layout,
-  benchTop,
   element,
   wireElement,
   centigrams,
@@ -54,7 +52,7 @@ export const Station = memo(function Station({
         active={pouring}
         pulseDelayMs={SECOND_WIRE_DELAY_MS}
       />
-      <Balance x={layout.balanceX} baseY={benchTop} element={element} centigrams={centigrams} />
+      <Balance x={layout.balanceX} baseY={layout.benchTop} element={element} centigrams={centigrams} />
       <ReadoutMoles box={layout.moles} moles={readouts.moles} milestoneCount={milestoneCount} />
       <ReadoutAtoms
         box={layout.atoms}

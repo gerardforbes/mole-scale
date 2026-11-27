@@ -132,3 +132,60 @@ describe('pour rate', () => {
     expect(centigramsPouredAfter(-5)).toBe(0);
   });
 });
+
+describe('compare', () => {
+  const on: LabAction = { type: 'toggleCompare' };
+  const addTo = (scaleIndex: number, symbol: string, grams: number): LabAction => ({
+    type: 'add',
+    scaleIndex,
+    symbol,
+    centigrams: gramsToCentigrams(grams),
+  });
+
+  it('turning Compare on adds an empty second scale and keeps the first', () => {
+    const state = run([add('C', 12.01), on]);
+    expect(state.compare).toBe(true);
+    expect(state.scales).toEqual([
+      { element: 'C', centigrams: 1201 },
+      { element: null, centigrams: 0 },
+    ]);
+  });
+
+  it('the two scales are independent and each holds its own element', () => {
+    const state = run([on, addTo(0, 'C', 12.01), addTo(1, 'Au', 196.97), addTo(1, 'Au', 1)]);
+    expect(state.scales[0]).toEqual({ element: 'C', centigrams: 1201 });
+    expect(state.scales[1]).toEqual({ element: 'Au', centigrams: 19797 });
+    expect(state.pendingSwitch).toBeNull();
+  });
+
+  it('1.00 mol of carbon and 1.00 mol of gold show the same atoms, different grams', () => {
+    const carbon = computeReadouts(1201, 12.011);
+    const gold = computeReadouts(19697, 196.97);
+    expect(carbon.moles).toBe('1.00');
+    expect(gold.moles).toBe('1.00');
+    expect(carbon.atoms).toBe(gold.atoms);
+    expect(carbon.grams).not.toBe(gold.grams);
+  });
+
+  it('switching elements on one scale does not touch the other', () => {
+    const state = run([on, addTo(0, 'C', 5), addTo(1, 'Au', 5), addTo(1, 'S', 1), { type: 'confirmSwitch' }]);
+    expect(state.scales[0]).toEqual({ element: 'C', centigrams: 500 });
+    expect(state.scales[1]).toEqual({ element: 'S', centigrams: 100 });
+  });
+
+  it('turning Compare off removes the second scale and its contents', () => {
+    const state = run([on, addTo(0, 'C', 5), addTo(1, 'Au', 5), on]);
+    expect(state.compare).toBe(false);
+    expect(state.scales).toEqual([{ element: 'C', centigrams: 500 }]);
+  });
+
+  it('turning Compare on again starts the second scale empty', () => {
+    const state = run([on, addTo(1, 'Au', 5), on, on]);
+    expect(state.scales[1]).toEqual({ element: null, centigrams: 0 });
+  });
+
+  it('turning Compare off cancels a pending question about the second scale', () => {
+    const state = run([on, addTo(1, 'Au', 5), addTo(1, 'S', 1), on]);
+    expect(state.pendingSwitch).toBeNull();
+  });
+});
