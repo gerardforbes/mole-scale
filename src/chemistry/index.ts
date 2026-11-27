@@ -71,6 +71,9 @@ export interface Readouts {
   atoms: string;
   /** "6.17 × 10²³", or "0" when empty */
   atomsScientific: string;
+  /** For speech: "6.17" and 23, or "0" and 0 when empty */
+  atomsMantissa: string;
+  atomsExponent: number;
   /** Whole moles as displayed: "1.00" → 1, "0.999" → 0. Used for the milestone pulse. */
   wholeMoles: number;
 }
@@ -83,6 +86,8 @@ export function computeReadouts(centigrams: number, molarMass: number): Readouts
     moles: formatPlainDecimal(moles),
     atoms: formatFullWithCommas(atoms),
     atomsScientific: formatScientific(atoms),
+    atomsMantissa: atoms ? `${atoms.digits[0]}.${atoms.digits.slice(1)}` : '0',
+    atomsExponent: atoms ? atoms.exponent : 0,
     wholeMoles: wholeNumberPart(moles),
   };
 }

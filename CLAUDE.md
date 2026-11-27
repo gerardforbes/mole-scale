@@ -45,6 +45,15 @@ A wrong number teaches students something false. Correct chemistry comes first.
 | `.github/workflows/publish.yml` | On every push to `main`: test, build, publish to GitHub Pages. Failed tests stop the publish. | No |
 | `.githooks/pre-commit` | Runs the tests before each local commit. | No |
 
+Other files: `src/serviceWorker.ts` registers offline support (no auto-reload: a new version is used on the next launch). `public/icon.svg` is the app icon source; the PNG sizes (152, 167, 180, 192, 512) in `public/` were rendered from it and must be re-rendered if it changes. The PWA manifest is configured in `vite.config.ts`.
+
+## Accessibility
+
+- Jars are SVG buttons with names like "Sulfur, 32.06 grams per mole" and `aria-pressed` when selected.
+- The drawn station (balance, readouts, wires) is hidden from screen readers. Instead each scale has one visually hidden sentence (`src/components/scaleSummary.ts`, worded in `text.json` under `accessibility`), and a polite live region announces it once values settle (not every frame, not while pouring).
+- Reduce Motion replaces the particle stream and wire pulses with fades; readouts still update live.
+- All UI text meets WCAG AA in light and dark mode. Recheck contrast when changing colors in `src/styles.css`.
+
 The live app is at https://gerardforbes.github.io/mole-scale/. The Vite `base` in `vite.config.ts` must match the repository name.
 
 ## Commands

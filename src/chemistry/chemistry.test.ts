@@ -211,6 +211,8 @@ describe('the examples from the spec', () => {
     expect(r.moles).toBe('1.02');
     expect(r.atoms).toBe('617,000,000,000,000,000,000,000');
     expect(r.atomsScientific).toBe('6.17 × 10²³');
+    expect(r.atomsMantissa).toBe('6.17');
+    expect(r.atomsExponent).toBe(23);
   });
 
   it('12.01 g of carbon is 1.00 mol and 602,000,… atoms', () => {
@@ -244,6 +246,8 @@ describe('empty scale', () => {
       moles: '0',
       atoms: '0',
       atomsScientific: '0',
+      atomsMantissa: '0',
+      atomsExponent: 0,
       wholeMoles: 0,
     });
   });

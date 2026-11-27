@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { ELEMENTS, type Element } from '../chemistry/elements';
 import text from '../content/text.json';
 import { CAPACITY_CENTIGRAMS, type LabAction, type LabState } from '../state/labState';
@@ -8,10 +8,13 @@ import { LAYOUTS, pourMouth, type SceneLayout } from './layout';
 import { pileSize } from './pile';
 import { PourStream } from './PourStream';
 import { ScaleControls } from './ScaleControls';
+import { describeScale, scaleName } from './scaleSummary';
 import { Shelf } from './Shelf';
 import { Station } from './Station';
 import { useJarDrag } from './useJarDrag';
 import { useOrientation } from './useOrientation';
+import { useReducedMotion } from './useReducedMotion';
+import { useSettledAnnouncement } from './useSettledAnnouncement';
 import { useSceneFit } from './useSceneFit';
 
 /** How far the wall and bench extend past the always-visible area, to fill any screen shape. */
@@ -36,6 +39,11 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
   const drag = useJarDrag({ svgRef, layout, elements: ELEMENTS, state, dispatch });
   const selectedElement = findElement(state.selected);
   const stations = layout.stations.slice(0, state.scales.length);
+  const reducedMotion = useReducedMotion();
+
+  // VoiceOver: one sentence per scale, announced once the values settle.
+  const summaries = state.scales.map((scale, i) => describeScale(i, scale));
+  const announcement = useSettledAnnouncement(summaries, drag.held?.pouringOn != null);
 
   return (
     <div className="stage" ref={stageRef}>
@@ -45,7 +53,7 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
         role="group"
-        aria-label={text.appName}
+        aria-label={text.accessibility.shelfLabel}
         {...drag.svgHandlers}
       >
         {/* Wall and benches, extending past the edges */}
@@ -88,20 +96,37 @@ export function LabScene({ state, dispatch }: LabSceneProps) {
           );
         })}
 
-        {drag.held && <HeldJarView held={drag.held} now={drag.now} state={state} layout={layout} />}
+        {drag.held && (
+          <HeldJarView
+            held={drag.held}
+            now={drag.now}
+            state={state}
+            layout={layout}
+            reducedMotion={reducedMotion}
+          />
+        )}
       </svg>
 
       {stations.map((station, i) => (
-        <ScaleControls
-          key={i}
-          box={station.controls}
-          fit={fit}
-          scaleIndex={i}
-          scale={state.scales[i]}
-          selected={state.selected}
-          dispatch={dispatch}
-        />
+        <Fragment key={i}>
+          {/* What VoiceOver reads for this scale (the drawn readouts are hidden from it). */}
+          <section className="sr-only" aria-label={scaleName(i)}>
+            <p>{summaries[i]}</p>
+          </section>
+          <ScaleControls
+            box={station.controls}
+            fit={fit}
+            scaleIndex={i}
+            scale={state.scales[i]}
+            selected={state.selected}
+            dispatch={dispatch}
+          />
+        </Fragment>
       ))}
+
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
     </div>
   );
 }
@@ -111,10 +136,11 @@ interface HeldJarViewProps {
   now: number;
   state: LabState;
   layout: SceneLayout;
+  reducedMotion: boolean;
 }
 
 /** The jar in the student's hand, and the stream of powder while it pours. */
-function HeldJarView({ held, now, state, layout }: HeldJarViewProps) {
+function HeldJarView({ held, now, state, layout, reducedMotion }: HeldJarViewProps) {
   const element = findElement(held.symbol);
   if (!element) return null;
   const { pose, jarWidth } = held;
@@ -132,6 +158,7 @@ function HeldJarView({ held, now, state, layout }: HeldJarViewProps) {
           from={pourMouth(station, layout.mouthHeight)}
           toY={pileTop + 4}
           elapsed={now - held.pourStartedAt}
+          reducedMotion={reducedMotion}
         />
       );
     }

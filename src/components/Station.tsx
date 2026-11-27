@@ -43,7 +43,8 @@ export const Station = memo(function Station({
     : text.wires.molarMassPlaceholder;
 
   return (
-    <g className="station">
+    // Hidden from VoiceOver: LabScene provides one clear spoken summary per scale instead.
+    <g className="station" aria-hidden="true">
       <Wire points={layout.gramsWire} label={gramsLabel} labelAt={layout.gramsLabel} active={pouring} />
       <Wire
         points={layout.atomsWire}

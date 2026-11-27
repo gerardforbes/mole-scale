@@ -16,16 +16,34 @@ interface PourStreamProps {
   toY: number;
   /** Milliseconds since this pour started. */
   elapsed: number;
+  /** Reduce Motion is on: show a soft, still column that fades in, instead of falling particles. */
+  reducedMotion?: boolean;
 }
 
 /** The falling stream of powder between the jar's mouth and the pile. */
-export function PourStream({ element, from, toY, elapsed }: PourStreamProps) {
+export function PourStream({ element, from, toY, elapsed, reducedMotion = false }: PourStreamProps) {
   const style = grainStyle(element.texture);
   const grains = useMemo(
     () => makeGrains(element.symbol + '-stream', element.color, element.texture, STREAM_PARTICLES),
     [element.symbol, element.color, element.texture],
   );
   const length = Math.max(10, toY - from.y);
+
+  if (reducedMotion) {
+    return (
+      <rect
+        className="pour-fade"
+        aria-hidden="true"
+        x={from.x - 4}
+        y={from.y}
+        width={8}
+        height={length}
+        rx={4}
+        fill={element.color}
+      />
+    );
+  }
+
   const fallen = (elapsed / 1000) * FALL_SPEED;
   const spacing = length / STREAM_PARTICLES;
 

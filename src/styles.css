@@ -33,7 +33,7 @@
 
   --button-bg: #f7f7f5;
   --button-text: #1c1d1f;
-  --button-border: #8b9197;
+  --button-border: #6e757c;
   --button-pressed: #dcdfe2;
   --button-disabled-text: #6b7076;
   --accent: #0a5cc2;
@@ -89,6 +89,24 @@ body,
 #root {
   height: 100%;
   margin: 0;
+}
+
+/* On iPad, take the base text size from the system Text Size setting. */
+@supports (font: -apple-system-body) {
+  html { font: -apple-system-body; }
+}
+
+/* Visible only to VoiceOver and other screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 body {
@@ -294,8 +312,8 @@ body {
   gap: 10px;
 }
 .help-button {
-  width: 44px;
-  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: 1.5px solid var(--button-border);
   border-radius: 50%;
   background: var(--button-bg);
@@ -333,7 +351,7 @@ body {
   background: var(--button-bg);
   color: var(--button-text);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: min(1.05rem, 22px);
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -361,3 +379,26 @@ body {
 }
 .switch-on { background: var(--accent); border-color: var(--accent); }
 .switch-on .switch-knob { transform: translateX(18px); }
+
+/* Reduce Motion: no falling particles or travelling pulses; gentle fades instead.
+   The readouts still update live. */
+.pour-fade { opacity: 0.55; animation: fade-in 250ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .wire-pulse {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: wire-fade 1400ms ease-in-out infinite alternate;
+  }
+  .milestone-border { animation-name: milestone-fade; }
+  .switch-track, .switch-knob, .scale-controls button { transition: none; }
+}
+@keyframes wire-fade {
+  from { opacity: 0.15; }
+  to { opacity: 0.8; }
+}
+@keyframes milestone-fade {
+  0% { opacity: 0; stroke-width: 7; }
+  25% { opacity: 1; stroke-width: 7; }
+  100% { opacity: 0; stroke-width: 7; }
+}

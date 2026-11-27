@@ -33,5 +33,12 @@
     "question": "Empty the boat and switch to {element}?",
     "confirm": "Empty and switch",
     "cancel": "Keep it"
+  },
+  "accessibility": {
+    "shelfLabel": "Element jars. Tap a jar to select it, then use the Add buttons beside a balance.",
+    "scaleName": "Scale {number}",
+    "scaleSummary": "{scale}: {element}. {grams} grams. {moles} moles. {atoms} atoms, which is {mantissa} times 10 to the power {exponent}.",
+    "emptySummary": "{scale}: empty. 0 grams, 0 moles, 0 atoms.",
+    "atMaximum": "The balance is at its maximum of 500 grams."
   }
 }

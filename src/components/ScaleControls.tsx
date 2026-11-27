@@ -4,6 +4,7 @@ import text from '../content/text.json';
 import { CAPACITY_CENTIGRAMS, needsSwitch, type LabAction, type ScaleState } from '../state/labState';
 import type { Box } from './layout';
 import { RepeatButton } from './RepeatButton';
+import { scaleName } from './scaleSummary';
 import type { SceneFit } from './useSceneFit';
 
 interface ScaleControlsProps {
@@ -33,7 +34,7 @@ export function ScaleControls({ box, fit, scaleIndex, scale, selected, dispatch 
   };
 
   return (
-    <div className="scale-controls" style={style}>
+    <div className="scale-controls" style={style} role="group" aria-label={scaleName(scaleIndex)}>
       {showSteps && (
         <>
           {TAP_STEPS_GRAMS.map((grams) => (

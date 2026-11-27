@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Mole Scale app icon: a lab balance with a small pile, on a solid background. -->
+  <rect width="1024" height="1024" fill="#33475a"/>
+  <g transform="translate(0 -44)">
+  <!-- pile in the weigh boat -->
+  <path d="M 382 418 C 420 410, 455 330, 512 318 C 569 330, 604 410, 642 418 Z" fill="#e2b736"/>
+  <g fill="#c99a22">
+    <circle cx="470" cy="392" r="7"/><circle cx="520" cy="360" r="6"/><circle cx="560" cy="398" r="7"/>
+    <circle cx="500" cy="405" r="5"/><circle cx="540" cy="340" r="5"/><circle cx="445" cy="410" r="5"/>
+  </g>
+  <g fill="#f2d468">
+    <circle cx="490" cy="372" r="5"/><circle cx="585" cy="408" r="5"/><circle cx="525" cy="392" r="6"/>
+  </g>
+  <!-- weigh boat -->
+  <path d="M 336 412 L 688 412 L 648 498 L 376 498 Z" fill="#f6f6f2"/>
+  <!-- pan and pillar -->
+  <rect x="300" y="498" width="424" height="24" rx="10" fill="#c3c9ce"/>
+  <rect x="490" y="522" width="44" height="40" fill="#8e969d"/>
+  <!-- balance body -->
+  <rect x="214" y="560" width="596" height="214" rx="30" fill="#dfe3e6"/>
+  <rect x="214" y="560" width="596" height="34" rx="17" fill="#eef0f2"/>
+  <rect x="322" y="616" width="380" height="118" rx="14" fill="#3a4045"/>
+  <rect x="336" y="628" width="352" height="94" rx="8" fill="#10201a"/>
+  <rect x="546" y="664" width="110" height="20" rx="4" fill="#bfe8d0"/>
+  <rect x="250" y="774" width="60" height="20" rx="4" fill="#20262b"/>
+  <rect x="714" y="774" width="60" height="20" rx="4" fill="#20262b"/>
+  </g>
+</svg>
